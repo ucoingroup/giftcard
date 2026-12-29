@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eCNH 电子礼品卡 · 离线赠礼2026</title>
+<style>
+  /* ============ 基础与主题变量 ============ */
+  :root{
+    --radius:18px;
+    --shadow:0 18px 50px rgba(0,0,0,.35);
+    --font:"PingFang SC","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  html[data-theme="gold"]{
+    --bg1:#4a0d13; --bg2:#8a1c22; --bg3:#b83a2e;
+    --card:#fff8ec; --card2:#fbe9cf;
+    --accent:#d4af37; --accent2:#b8860b;
+    --ink:#3a1512; --ink2:#7a4a3a;
+    --chip:#f3d9a4; --line:rgba(122,60,40,.25);
+    --ribbon:#7c1418;
+  }
+  html[data-theme="azure"]{
+    --bg1:#081a24; --bg2:#12384a; --bg3:#1d5a63;
+    --card:#f1fbf8; --card2:#dcf2ec;
+    --accent:#2ec4a6; --accent2:#159a80;
+    --ink:#0e2a33; --ink2:#41707c;
+    --chip:#c6ece3; --line:rgba(30,90,100,.25);
+    --ribbon:#0f4a55;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:var(--font);
+    min-height:100vh;
+    background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%);
+    color:var(--ink);
+    padding:28px 16px 60px;
+    transition:background .4s;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  /* ============ 顶部控制栏 ============ */
+  .topbar{
+    display:flex;flex-wrap:wrap;gap:12px;align-items:center;
+    justify-content:space-between;margin-bottom:22px;
+  }
+  .brand h1{color:#fff;font-size:24px;letter-spacing:1px}
+  .brand p{color:rgba(255,255,255,.78);font-size:13px;margin-top:4px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px}
+  .ctrl-group{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:6px 10px}
+  .ctrl-group label{color:#fff;font-size:12px;opacity:.85}
+  select{
+    background:rgba(255,255,255,.92);color:var(--ink);border:none;border-radius:8px;
+    padding:6px 8px;font-size:13px;font-family:var(--font);cursor:pointer;
+  }
+
+  /* ============ 布局 ============ */
+  .grid{display:grid;grid-template-columns:1fr 1.1fr;gap:22px}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  .panel{
+    background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:22px;
+  }
+  .panel h2{font-size:16px;margin-bottom:14px;color:var(--ink)}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--ink2)}
+  input[type=text],input[type=number],textarea{
+    width:100%;border:1px solid var(--line);border-radius:12px;
+    padding:11px 12px;font-size:14px;font-family:var(--font);background:#fff;color:var(--ink);
+    outline:none;
+  }
+  input:focus,textarea:focus{border-color:var(--accent2)}
+  textarea{resize:vertical;min-height:74px}
+
+  /* 面额 chips */
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;
+    font-size:14px;font-weight:600;cursor:pointer;color:var(--ink);transition:all .2s;
+  }
+  .chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .custom-row{display:flex;gap:10px;margin-top:10px;align-items:center}
+  .custom-row input{flex:1}
+
+  .btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+  button.btn{
+    border:none;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:700;
+    cursor:pointer;font-family:var(--font);transition:transform .15s,opacity .15s;
+  }
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink2)}
+  button.btn:hover{transform:translateY(-1px)}
+  .err{color:#c0392b;font-size:12px;margin-top:6px;min-height:16px}
+
+  /* ============ 礼品卡预览 ============ */
+  .card-stage{display:flex;justify-content:center;align-items:flex-start}
+  .gift-card{
+    width:100%;max-width:460px;border-radius:22px;overflow:hidden;
+    background:linear-gradient(150deg,var(--card) 0%,var(--card2) 100%);
+    box-shadow:var(--shadow);border:1px solid var(--line);position:relative;
+  }
+  .card-head{
+    background:linear-gradient(135deg,var(--ribbon),var(--accent2));
+    color:#fff;padding:20px 22px;position:relative;
+  }
+  .card-head .oc{font-size:13px;opacity:.9;letter-spacing:2px}
+  .card-head .brandline{font-size:15px;font-weight:700;margin-top:4px}
+  .card-body{padding:24px 22px}
+  .amount{
+    font-size:42px;font-weight:900;color:var(--accent2);letter-spacing:1px;line-height:1;
+  }
+  .amount small{font-size:18px;font-weight:700;margin-left:6px}
+  .names{display:flex;justify-content:space-between;gap:12px;margin:18px 0 12px;font-size:14px}
+  .names .box{flex:1;background:rgba(255,255,255,.6);border-radius:12px;padding:10px 12px}
+  .names .box span{display:block;font-size:11px;color:var(--ink2);margin-bottom:3px}
+  .msg{
+    background:#fff;border-left:3px solid var(--accent);border-radius:10px;
+    padding:12px 14px;font-size:14px;line-height:1.7;color:var(--ink);min-height:44px;
+  }
+  .card-foot{
+    border-top:1px dashed var(--line);margin-top:18px;padding-top:14px;
+    display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;font-size:12px;color:var(--ink2);
+  }
+  .code-box{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;color:var(--ink)}
+  .disclaimer{
+    margin-top:14px;font-size:11px;line-height:1.6;color:var(--ink2);
+    background:rgba(0,0,0,.05);border-radius:10px;padding:10px 12px;
+  }
+  .ornament{position:absolute;border-radius:50%;background:rgba(255,255,255,.18)}
+  .o1{width:90px;height:90px;top:-30px;right:-20px}
+  .o2{width:50px;height:50px;bottom:-18px;left:-14px}
+
+  /* ============ 赠送方式 / 合规 ============ */
+  .section{margin-top:22px}
+  .method-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:760px){.method-grid{grid-template-columns:1fr}}
+  .method{background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--line)}
+  .method .num{
+    width:30px;height:30px;border-radius:10px;background:var(--chip);color:var(--accent2);
+    display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:10px;
+  }
+  .method h3{font-size:14px;margin-bottom:6px}
+  .method p{font-size:12.5px;line-height:1.65;color:var(--ink2)}
+  .legal{
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:var(--radius);
+    padding:20px 22px;color:rgba(255,255,255,.9);margin-top:22px;
+  }
+  .legal h2{font-size:15px;margin-bottom:12px}
+  .legal ul{padding-left:18px}
+  .legal li{font-size:12.5px;line-height:1.8;margin-bottom:6px}
+  .token-line{
+    margin-top:14px;font-size:12px;line-height:1.8;word-break:break-all;
+    border-top:1px solid rgba(255,255,255,.15);padding-top:12px;
+  }
+  .token-line a{color:var(--accent);word-break:break-all}
+  .faq-item{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff;overflow:hidden}
+  .faq-item summary{cursor:pointer;padding:13px 15px;font-weight:600;font-size:14px;list-style:none}
+  .faq-item summary::before{content:"Q";color:var(--accent2);font-weight:800;margin-right:8px}
+  .faq-item .faq-a{padding:0 15px 13px;font-size:13px;line-height:1.7;color:var(--ink2)}
+  .mail-line{margin-top:12px;font-size:14px;word-break:break-all}
+  .mail-line a{color:var(--accent)}
+  .edu-block{margin-top:14px}
+  .edu-block h3{font-size:14px;margin-bottom:6px;color:var(--ink)}
+  .edu-block p{font-size:13px;line-height:1.7;color:var(--ink2)}
+  .edu-list{padding-left:18px;font-size:13px;line-height:1.8;color:var(--ink2)}
+  .edu-note{margin-top:12px;font-size:12px;color:var(--ink2);background:rgba(0,0,0,.05);border-radius:10px;padding:10px 12px;line-height:1.7}
+  .toast{
+    position:fixed;left:50%;bottom:36px;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;font-size:13px;
+    opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;
+  }
+  .toast.show{opacity:.95}
+</style>
+</head>
+<body data-theme="gold">
+<div class="wrap">
+
+  <!-- 顶部 -->
+  <div class="topbar">
+    <div class="brand">
+      <h1 id="brandTitle">eCNH 电子礼品卡</h1>
+      <p id="brandSub">离线虚拟贺卡 · 不连接钱包 · 不构成真实代币划转</p>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <label id="langLabel">语言</label>
+        <select id="langSel"></select>
+      </div>
+      <div class="ctrl-group">
+        <label id="styleLabel">风格</label>
+        <select id="themeSel">
+          <option value="gold" id="themeGold">朱砂鎏金</option>
+          <option value="azure" id="themeAzure">墨青流光</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- 左侧：表单 -->
+    <div class="panel">
+      <h2 id="formTitle">赠礼信息填写</h2>
+
+      <div class="field">
+        <label id="ocLabel">节日 / 场合</label>
+        <select id="ocSel" style="width:100%"></select>
+      </div>
+
+      <div class="field">
+        <label id="amtLabel">赠礼面额（eCNH）</label>
+        <div class="chips" id="chips"></div>
+        <div class="custom-row">
+          <input type="number" id="customAmt" min="1" step="1" placeholder="10 / 20 / 50 / 100 / 200 / 500 / 1000 / 2000 / 5000 …">
+        </div>
+        <div class="err" id="amtErr"></div>
+      </div>
+
+      <div class="field">
+        <label id="senderLabel">赠礼人昵称</label>
+        <input type="text" id="sender" maxlength="40" placeholder="">
+      </div>
+
+      <div class="field">
+        <label id="recipientLabel">收礼人昵称</label>
+        <input type="text" id="recipient" maxlength="40" placeholder="">
+      </div>
+
+      <div class="field">
+        <label id="msgLabel">祝福语</label>
+        <textarea id="message" maxlength="200" placeholder=""></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="genBtn">🎁 生成随机礼品卡</button>
+        <button class="btn btn-ghost" id="copyBtn">📋 复制贺卡文案</button>
+        <button class="btn btn-ghost" id="resetBtn">↺ 清空重填</button>
+      </div>
+    </div>
+
+    <!-- 右侧：预览 -->
+    <div class="card-stage">
+      <div class="gift-card" id="giftCard">
+        <div class="card-head">
+          <span class="ornament o1"></span>
+          <span class="ornament o2"></span>
+          <div class="oc" id="cardOccasion">圣诞节</div>
+          <div class="brandline" id="cardBrand">eCNH Digital Gift Card</div>
+        </div>
+        <div class="card-body">
+          <div class="amount"><span id="cardAmount">10</span><small>eCNH</small></div>
+          <div class="names">
+            <div class="box"><span id="fromLabel">赠礼人</span><span id="cardSender" style="font-weight:700"></span></div>
+            <div class="box"><span id="toLabel">收礼人</span><span id="cardRecipient" style="font-weight:700"></span></div>
+          </div>
+          <div class="msg" id="cardMsg"></div>
+          <div class="card-foot">
+            <div><span id="codeLabel">礼品卡号</span><br><span class="code-box" id="cardCode">— — —</span></div>
+            <div><span id="luckyLabel">幸运编号</span><br><span class="code-box" id="cardLucky">— — —</span></div>
+          </div>
+          <div class="disclaimer" id="cardDisclaimer"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 赠送方式 -->
+  <div class="section">
+    <div class="panel">
+      <h2 id="methodsTitle">离线赠送方式</h2>
+      <p id="methodsDesc" style="font-size:13px;color:var(--ink2);margin-bottom:16px"></p>
+      <div class="method-grid" id="methodGrid"></div>
+    </div>
+  </div>
+
+  <!-- 合规提示 -->
+  <div class="legal">
+    <h2 id="legalTitle">合规与风险提示</h2>
+    <ul id="legalList"></ul>
+    <div class="token-line" id="tokenLine"></div>
+  </div>
+
+  <!-- 常见问题 -->
+  <div class="section panel">
+    <h2 id="faqTitle">常见问题</h2>
+    <div id="faqList"></div>
+  </div>
+
+  <!-- 只读科普：SOL / SPL 与核验清单 -->
+  <div class="section panel">
+    <h2 id="eduTitle">科普与核验清单（只读）</h2>
+    <div class="edu-block">
+      <h3 id="eduSolTitle"></h3>
+      <p id="eduSolText"></p>
+    </div>
+    <div class="edu-block">
+      <h3 id="eduSplTitle"></h3>
+      <p id="eduSplText"></p>
+    </div>
+    <div class="edu-block">
+      <h3 id="eduCheckTitle"></h3>
+      <ul id="eduCheckList" class="edu-list"></ul>
+    </div>
+    <div class="edu-block">
+      <h3 id="eduRiskTitle"></h3>
+      <ul id="eduRiskList" class="edu-list"></ul>
+    </div>
+    <p class="edu-note" id="eduNote"></p>
+  </div>
+
+  <!-- 社区义工联系方式 -->
+  <div class="legal">
+    <h2 id="contactTitle">社区义工联系方式</h2>
+    <p id="contactText" style="font-size:13px;line-height:1.7"></p>
+    <div class="mail-line">📮 <a id="contactMail" href="mailto:earthcnh@gmail.com">earthcnh@gmail.com</a></div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================== 常量 ==================== */
+var TOKEN_CA = "7GQnqthWKa5v2GqXYWhmgWZY5mCRrniwK3Xuinm9GKw5";
+var EXPLORER_URL = "https://orbmarkets.io/token/7GQnqthWKa5v2GqXYWhmgWZY5mCRrniwK3Xuinm9GKw5";
+var PRESETS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+var CONTACT_EMAIL = "earthcnh@gmail.com";
+
+/* 常见问题与联系信息：未翻译语言回退到英语 */
+var META = {
+  zh:{
+    faqTitle:"常见问题",
+    contactTitle:"社区义工联系方式",
+    contactText:"社区义工邮箱，仅作公益答疑；不提供募资、托管、兑换、撮合或投资建议。"
+  },
+  en:{
+    faqTitle:"FAQ",
+    contactTitle:"Community Volunteer Contact",
+    contactText:"Community volunteer email for public-interest Q&A only; no fundraising, custody, exchange, matching, or investment advice."
+  }
+};
+var FAQ = {
+  zh:[
+    ["这张 eCNH 礼品卡是什么？","它是一张离线生成的虚拟祝福贺卡，用于节日问候与心意表达；不包含、不划转任何真实 eCNH。"],
+    ["卡面上的 eCNH 数量代表我已经持有吗？","不代表。数量仅为贺卡面额装饰与祝福象征，本地随机生成，不对应链上余额，也不构成权益或兑付承诺。"],
+    ["卡号和幸运编号有什么用？","仅用于区分卡片和留念，本地随机生成，不能兑换、不能取现，也不代表任何链上资产。"],
+    ["可以自定义赠礼数量吗？","可以。除 10 / 20 / 50 / 100 / 200 / 500 / 1000 / 2000 / 5000 eCNH 预设外，支持输入大于 0 的自定义整数。"],
+    ["怎样把贺卡送给海外网友？","可通过私信发送、社群抽签、附在节日贺卡、随机祝福、当面展示、截图分享等六种离线方式，详见上方“离线赠送方式”。"],
+    ["页面需要联网或连接钱包吗？","不需要。本页面为单文件离线工具，不连接钱包、不发起交易、不收集任何个人信息。"],
+    ["这张卡可以兑换 eCNH、法币或其他代币吗？","不可以。本工具不提供兑换、撮合、托管或划转服务；卡面仅为祝福与纪念用途。"],
+    ["真实的 eCNH 划转应当如何完成？","真实划转须由持币人通过官方钱包在 Solana 链上自行操作，并遵守所在国家/地区法律法规；本页面不提供任何操作步骤。"],
+    ["页面会保管我的资产或代我操作吗？","不会。页面无钱包连接、无托管、无撮合、无自动转账，也不新增任何代币供给。"],
+    ["有疑问可以联系谁？","可联系社区义工邮箱 earthcnh@gmail.com，仅作公益答疑；该邮箱不提供募资、托管、兑换或投资建议。"]
+  ],
+  en:[
+    ["What is this eCNH gift card?","It is an offline virtual greeting card for holiday wishes and kind gestures; it does not include or transfer any real eCNH."],
+    ["Does the eCNH amount on the card mean I already hold it?","No. The amount is decorative and symbolic only, generated locally. It does not match any on-chain balance and implies no entitlement or redemption promise."],
+    ["What are the card number and lucky number for?","They only identify the card and serve as a keepsake, generated locally at random. They cannot be redeemed, withdrawn, or represent any on-chain asset."],
+    ["Can I set a custom amount?","Yes. Besides the presets 10 / 20 / 50 / 100 / 200 / 500 / 1000 / 2000 / 5000 eCNH, you may enter a custom whole number greater than 0."],
+    ["How do I send the card to an overseas friend?","Use one of six offline ways: private message, group lucky draw, attach to a holiday card, random wish, in-person display, or screenshot share — see “Offline Ways to Share” above."],
+    ["Does the page need internet or a wallet connection?","No. It is a single-file offline tool: no wallet connection, no transaction, and no personal data collected."],
+    ["Can this card be exchanged for eCNH, fiat, or other tokens?","No. This tool provides no exchange, matching, custody, or transfer; the card is for blessing and keepsake only."],
+    ["How should a real eCNH transfer be completed?","Any real transfer must be performed by the holder through an official wallet on the Solana network, in compliance with local laws; this page gives no operation steps."],
+    ["Does the page hold my assets or act on my behalf?","No. There is no wallet connection, custody, matching, or automatic transfer, and no new token supply is created."],
+    ["Who can I contact for questions?","Reach the community volunteer at earthcnh@gmail.com for public-interest Q&A only. This mailbox provides no fundraising, custody, exchange, or investment advice."]
+  ]
+};
+
+/* 只读科普：SOL / SPL 区别、核验清单与风险提示；未翻译语言回退英语 */
+var EDU = {
+  zh:{
+    title:"科普与核验清单（只读）",
+    solTitle:"原生 SOL 是什么",
+    solText:"SOL 是 Solana 网络的原生代币，用于支付网络费用（Gas）、质押和链上原生价值转移；它由网络底层直接支持，不属于 SPL 代币合约。",
+    splTitle:"SPL 代币是什么",
+    splText:"SPL 代币是遵循 Solana 代币标准（SPL）发行的合约代币，例如 eCNH、USDC、USDT、eaco 等；每一种 SPL 代币都有自己独立的合约地址，名称和符号相同也可能是不同合约。",
+    checkTitle:"兑换 / 转账前核验清单（请在官方钱包与浏览器中自行核对）",
+    checkList:[
+      "核对合约地址：以官方公告或链上浏览器为准，逐字符核对完整合约地址，不使用他人私信发来的链接或地址。",
+      "核对网络：确认钱包与交易网络为 Solana 主网（Mainnet），避免在测试网或错误网络上操作。",
+      "核对代币符号与名称：符号（如 USDC）可能被仿冒，必须以合约地址为准，不能只看名字或图标。",
+      "警惕相似名称假币：注意拼写相近、多字母或少字母、图标仿冒的假币与钓鱼代币。",
+      "谨慎授权额度：在钱包中授权代币支出（Approve / Allowance）前，核对授权对象、额度与期限；不需要时及时撤销授权。"
+    ],
+    riskTitle:"兑换与转账风险提示",
+    riskList:[
+      "滑点风险：价格波动和流动性不足可能导致成交金额与预期出现明显偏差。",
+      "假币与钓鱼风险：错误合约、钓鱼页面、授权钓鱼可能导致资产直接损失且无法追回。",
+      "流动性风险：流动性不足的代币可能无法按预期价格成交，或难以卖出。",
+      "价格与合规风险：代币价格波动剧烈，是否可交易、是否合规取决于所在国家 / 地区法律。",
+      "操作不可逆：链上转账与兑换一旦确认，通常无法撤回；请先小额测试并核对收款地址。"
+    ],
+    note:"本区块仅为只读科普与风险提示，不提供兑换、钱包连接、交易路由或任何操作入口；真实操作须由你本人在官方钱包内完成并自担风险。"
+  },
+  en:{
+    title:"Education & Verification Checklist (Read-only)",
+    solTitle:"What is native SOL",
+    solText:"SOL is the native token of the Solana network, used for network fees (Gas), staking and native value transfer. It is supported at the network base layer and is not an SPL token contract.",
+    splTitle:"What are SPL tokens",
+    splText:"SPL tokens are contract tokens issued under the Solana Token Program (SPL), such as eCNH, USDC, USDT and eaco. Each SPL token has its own contract address; identical names or symbols may still belong to different contracts.",
+    checkTitle:"Checklist before any swap or transfer (verify yourself in official wallet and explorer)",
+    checkList:[
+      "Verify the contract address: rely on official announcements and a block explorer; check the full address character by character. Do not use links or addresses sent privately.",
+      "Verify the network: confirm the wallet and transaction are on Solana Mainnet, not a testnet or wrong network.",
+      "Verify symbol and name: symbols (e.g. USDC) can be impersonated; the contract address, not the name or icon, is the source of truth.",
+      "Beware lookalike fake tokens: watch for near-identical spelling, extra or missing letters, and copied icons.",
+      "Approval allowance: before granting token approval (Approve / Allowance), check the spender, amount and expiry; revoke allowances when no longer needed."
+    ],
+    riskTitle:"Swap & transfer risk notice",
+    riskList:[
+      "Slippage: price moves and thin liquidity may make the received amount differ noticeably from expectations.",
+      "Fake tokens & phishing: wrong contracts, phishing pages and approval scams can cause irreversible asset loss.",
+      "Liquidity: illiquid tokens may not trade at the expected price or be easy to sell.",
+      "Price & compliance: token prices are highly volatile; legality depends on the laws of your country/region.",
+      "Irreversible operations: once confirmed, on-chain transfers and swaps usually cannot be reversed. Test with a small amount and verify the recipient address."
+    ],
+    note:"This section is read-only education and risk awareness only. It provides no swap, wallet connection, trading router or operation entry. Any real operation must be completed by yourself in an official wallet at your own risk."
+  }
+};
+
+/* ==================== 多语言字典 ==================== */
+var I18N = {
+  zh: {
+    name:"华语",
+    brandSub:"离线虚拟贺卡 · 不连接钱包 · 不构成真实代币划转",
+    formTitle:"赠礼信息填写", ocLabel:"节日 / 场合", amtLabel:"赠礼面额（eCNH）",
+    senderLabel:"赠礼人昵称", recipientLabel:"收礼人昵称", msgLabel:"祝福语",
+    senderPh:"例：华夏村民", recipientPh:"例：远方的朋友", msgPh:"写下你的节日祝福……",
+    genBtn:"🎁 生成随机礼品卡", copyBtn:"📋 复制贺卡文案", resetBtn:"↺ 清空重填",
+    amtErr:"请输入大于 0 的有效数量",
+    fromLabel:"赠礼人", toLabel:"收礼人", codeLabel:"礼品卡号", luckyLabel:"幸运编号",
+    occasions:{christmas:"圣诞节", newyear:"元旦", spring:"春节", birthday:"生日快乐", thanks:"感恩致谢", custom:"自定义"},
+    blessings:[
+      "愿新的一季平安喜乐，所念皆如愿。",
+      "山海相隔，心意相通；愿这份祝福陪你度过温暖佳节。",
+      "积极向上，全球协作，愿我们在地球村彼此照亮。",
+      "愿好运常伴，认知升级，前路坦荡。",
+      "节日安康，万事胜意，早日遇见更好的自己。"
+    ],
+    methodsTitle:"离线赠送方式",
+    methodsDesc:"本工具仅生成离线虚拟贺卡，以下方式均为社交分享，不涉及任何链上划转、认购或兑换。",
+    methods:[
+      ["私信赠礼","把生成的贺卡文案私下发送给海外网友，一对一送达心意。"],
+      ["社群抽签","在社群中发布若干随机卡号，由参与者自行抽取对应祝福。"],
+      ["节日贺卡","将卡号与祝福附在圣诞、元旦、春节电子贺卡中一同送出。"],
+      ["随机祝福","随机挑选一位在线好友，送上节日祝福与礼品卡号。"],
+      ["当面赠礼","线下见面时展示礼品卡页面，作为心意见证与合影留念。"],
+      ["截图分享","保存卡片截图，附简短说明后分享至社交平台或动态。"]
+    ],
+    legalTitle:"合规与风险提示",
+    legal:[
+      "本页面为离线静态工具，仅生成虚拟祝福贺卡；不连接钱包、不发起链上交易，不进行代币划转、认购、众筹或兑换。",
+      "卡面数量与卡号均为本地随机生成，不代表账户内已持有对应 eCNH，也不构成任何权益、收益或兑付承诺。",
+      "真实代币划转须由持币人通过官方钱包在 Solana 链上自行操作，并遵守所在国家 / 地区的法律法规。",
+      "本页面不构成投资、法律、税务或跨境合规建议；中国大陆地区代币私募、众筹属非法金融活动，不得向境内居民招揽。",
+      "orbmarkets.io 仅为区块浏览器，不提供募资、撮合、托管或兑换服务；香港为中国特别行政区。"
+    ],
+    tokenLabel:"eCNH 合约地址（Solana）",
+    explorerLabel:"链上浏览器",
+    copied:"已复制到剪贴板",
+    cardDisclaimer:"本卡为离线虚拟贺卡，不代表真实代币划转；数量与卡号仅供祝福与纪念。"
+  },
+  en: {
+    name:"English",
+    brandSub:"Offline virtual greeting card · No wallet connection · No real token transfer",
+    formTitle:"Gift Details", ocLabel:"Occasion", amtLabel:"Gift amount (eCNH)",
+    senderLabel:"Sender name", recipientLabel:"Recipient name", msgLabel:"Message",
+    senderPh:"e.g. A friend from afar", recipientPh:"e.g. Dear friend", msgPh:"Write your holiday wish…",
+    genBtn:"🎁 Generate Random Gift Card", copyBtn:"📋 Copy Card Text", resetBtn:"↺ Reset",
+    amtErr:"Please enter a valid amount greater than 0",
+    fromLabel:"From", toLabel:"To", codeLabel:"Card No.", luckyLabel:"Lucky No.",
+    occasions:{christmas:"Christmas", newyear:"New Year", spring:"Spring Festival", birthday:"Birthday", thanks:"Gratitude", custom:"Custom"},
+    blessings:[
+      "Peace and joy in the season ahead; may all your wishes come true.",
+      "Mountains apart, hearts connected; may this wish keep you warm this holiday.",
+      "Stay positive, collaborate globally; may we light up the global village together.",
+      "May luck follow you, your mind keep growing, and the road ahead stay clear.",
+      "Happy holidays, all the best, and may you meet a better self soon."
+    ],
+    methodsTitle:"Offline Ways to Share",
+    methodsDesc:"This tool only creates offline virtual cards. All methods below are social sharing only — no on-chain transfer, subscription or exchange is involved.",
+    methods:[
+      ["Private Message","Send the generated card text privately to an overseas friend, one to one."],
+      ["Group Lucky Draw","Post several random card numbers in a community; participants draw their own blessing."],
+      ["Holiday Card","Attach the card number and wish to a digital Christmas, New Year or Spring Festival card."],
+      ["Random Wish","Pick an online friend at random and send holiday wishes with the card number."],
+      ["In-person Gift","Show the card screen when meeting offline, as a keepsake and photo moment."],
+      ["Screenshot Share","Save a card screenshot and share it to social platforms with a short note."]
+    ],
+    legalTitle:"Compliance & Risk Notice",
+    legal:[
+      "This page is an offline static tool that only creates virtual greeting cards. It does not connect wallets, initiate on-chain transactions, or perform token transfer, subscription, crowdfunding or exchange.",
+      "The amount and card number are randomly generated locally. They do not represent held eCNH balances, nor any entitlement, return or redemption promise.",
+      "Any real token transfer must be performed by the holder through an official wallet on the Solana network, in compliance with local laws and regulations.",
+      "This page does not constitute investment, legal, tax or cross-border compliance advice. Token private placement and crowdfunding are illegal activities in mainland China and must not be promoted to residents there.",
+      "orbmarkets.io is a block explorer only; it provides no fundraising, matching, custody or exchange services. Hong Kong is a special administrative region of China."
+    ],
+    tokenLabel:"eCNH Contract Address (Solana)",
+    explorerLabel:"Block Explorer",
+    copied:"Copied to clipboard",
+    cardDisclaimer:"This card is an offline virtual greeting; it does not represent a real token transfer. Amount and number are for blessing and keepsake only."
+  },
+  es: {
+    name:"Español",
+    brandSub:"Tarjeta virtual sin conexión · Sin conexión de billetera · Sin transferencia real",
+    formTitle:"Datos del regalo", ocLabel:"Ocasión", amtLabel:"Importe (eCNH)",
+    senderLabel:"Remitente", recipientLabel:"Destinatario", msgLabel:"Mensaje",
+    senderPh:"Ej. Un amigo lejano", recipientPh:"Ej. Querido amigo", msgPh:"Escribe tu deseo festivo…",
+    genBtn:"🎁 Generar tarjeta aleatoria", copyBtn:"📋 Copiar texto", resetBtn:"↺ Reiniciar",
+    amtErr:"Introduce un importe válido mayor que 0",
+    fromLabel:"De", toLabel:"Para", codeLabel:"N.º tarjeta", luckyLabel:"N.º suerte",
+    occasions:{christmas:"Navidad", newyear:"Año Nuevo", spring:"Festival de Primavera", birthday:"Cumpleaños", thanks:"Gratitud", custom:"Personalizado"},
+    blessings:[
+      "Paz y alegría en la próxima temporada; que todos tus deseos se cumplan.",
+      "Lejos en distancia, cerca en el corazón; que este deseo te abra en estas fiestas.",
+      "Mantén una actitud positiva y colabora globalmente; iluminemos juntos la aldea global.",
+      "Que la suerte te acompañe, tu mente crezca y el camino esté despejado.",
+      "Felices fiestas, todo lo mejor y pronto encuentras una mejor versión de ti."
+    ],
+    methodsTitle:"Formas de compartir sin conexión",
+    methodsDesc:"Esta herramienta solo crea tarjetas virtuales sin conexión. Los métodos siguientes son solo difusión social: no implican transferencia en cadena, suscripción ni canje.",
+    methods:[
+      ["Mensaje privado","Envía el texto de la tarjeta en privado a un amigo del extranjero, de uno a uno."],
+      ["Sorteo en grupo","Publica varios números aleatorios en una comunidad; cada quien sortea su bendición."],
+      ["Tarjeta festiva","Adjunta el número y el deseo a una tarjeta digital de Navidad, Año Nuevo o Primavera."],
+      ["Deseo aleatorio","Elige al azar a un amigo en línea y envíale tus deseos con el número de tarjeta."],
+      ["Regalo en persona","Muestra la tarjeta al reunirse sin conexión, como recuerdo y foto."],
+      ["Compartir captura","Guarda una captura y compártela en redes sociales con una nota breve."]
+    ],
+    legalTitle:"Aviso de cumplimiento y riesgo",
+    legal:[
+      "Esta página es una herramienta estática sin conexión que solo crea tarjetas virtuales. No conecta billeteras ni inicia transaciones en cadena, ni realiza transferencia, suscripción, financiación colectiva o canje de tokens.",
+      "El importe y el número se generan aleatoriamente de forma local. No representan saldos de eCNH mantenidos, ni derechos, rendimientos o promesas de reembolso.",
+      "Cualquier transferencia real debe realizarla el titular con una billetera oficial en la red Solana, cumpliendo la legislación local.",
+      "Esta página no constituye asesoramiento de inversión, legal, fiscal o normativo transfronterizo. La colocación privada y el crowdfunding de tokens son actividades ilegales en China continental y no deben promocionarse a residentes allí.",
+      "orbmarkets.io es solo un explorador de bloques; no ofrece captación, intermediación, custodia ni canje. Hong Kong es una región administrativa especial de China."
+    ],
+    tokenLabel:"Dirección del contrato eCNH (Solana)",
+    explorerLabel:"Explorador de bloques",
+    copied:"Copiado al portapapeles",
+    cardDisclaimer:"Esta tarjeta es una felicitación virtual sin conexión; no representa una transferencia real. Importe y número son solo para deseo y recuerdo."
+  },
+  fr: {
+    name:"Français",
+    brandSub:"Carte virtuelle hors ligne · Aucun portefeuille connecté · Aucun transfert réel",
+    formTitle:"Détails du cadeau", ocLabel:"Occasion", amtLabel:"Montant (eCNH)",
+    senderLabel:"Expéditeur", recipientLabel:"Destinataire", msgLabel:"Message",
+    senderPh:"Ex. Un ami lointain", recipientPh:"Ex. Cher ami", msgPh:"Écrivez votre vœu de fête…",
+    genBtn:"🎁 Générer une carte aléatoire", copyBtn:"📋 Copier le texte", resetBtn:"↺ Réinitialiser",
+    amtErr:"Veuillez saisir un montant valide supérieur à 0",
+    fromLabel:"De", toLabel:"À", codeLabel:"N° carte", luckyLabel:"N° chance",
+    occasions:{christmas:"Noël", newyear:"Nouvel An", spring:"Fête du Printemps", birthday:"Anniversaire", thanks:"Gratitude", custom:"Personnalisé"},
+    blessings:[
+      "Paix et joie pour la saison à venir ; que tous vos vœux se réalisent.",
+      "Loin par la distance, proches par le cœur ; que ce vœu vous réchauffe en cette fête.",
+      "Restez positif et collaborez mondialement ; éclairons ensemble le village global.",
+      "Que la chance vous accompagne, que votre esprit grandisse et la route reste claire.",
+      "Bonne fête, tout le meilleur, et puissiez-vous bientôt rencontrer une meilleure version de vous."
+    ],
+    methodsTitle:"Modes de partage hors ligne",
+    methodsDesc:"Cet outil crée uniquement des cartes virtuelles hors ligne. Les modes ci-dessous sont de simples partages sociaux : aucun transfert on-chain, souscription ou échange n'est impliqué.",
+    methods:[
+      ["Message privé","Envoyez le texte de la carte en privé à un ami à l'étranger, en tête à tête."],
+      ["Tirage de groupe","Publiez plusieurs numéros aléatoires dans une communauté ; chacun tire sa bénédiction."],
+      ["Carte de fête","Joignez le numéro et le vœu à une carte digitale de Noël, du Nouvel An ou du Printemps."],
+      ["Vœu aléatoire","Choisissez un ami en ligne au hasard et envoyez vos vœux avec le numéro de carte."],
+      ["Cadeau en personne","Montrez la carte lors d'une rencontre physique, comme souvenir et photo."],
+      ["Partage capture","Enregistrez une capture et partagez-la sur les réseaux avec un court mot."]
+    ],
+    legalTitle:"Avis de conformité et de risque",
+    legal:[
+      "Cette page est un outil statique hors ligne qui crée uniquement des cartes virtuelles. Elle ne connecte aucun portefeuille, ne lance aucune transaction on-chain et n'effectue aucun transfert, souscription, financement participatif ou échange de jetons.",
+      "Le montant et le numéro sont générés aléatoirement en local. Ils ne représentent aucun solde eCNH détenu, ni aucun droit, rendement ou promesse de remboursement.",
+      "Tout transfert réel doit être effectué par le détenteur via un portefeuille officiel sur le réseau Solana, conformément à la législation locale.",
+      "Cette page ne constitue pas un conseil en investissement, juridique, fiscal ou de conformité transfrontalière. Le placement privé et le financement participatif de jetons sont illégaux en Chine continentale et ne doivent pas y être promus.",
+      "orbmarkets.io est un explorateur de blocs uniquement ; il n'assure ni levée de fonds, ni appariement, ni conservation, ni échange. Hong Kong est une région administrative spéciale de la Chine."
+    ],
+    tokenLabel:"Adresse du contrat eCNH (Solana)",
+    explorerLabel:"Explorateur de blocs",
+    copied:"Copié dans le presse-papiers",
+    cardDisclaimer:"Cette carte est une félicitation virtuelle hors ligne ; elle ne représente aucun transfert réel. Montant et numéro sont réservés au souhait et au souvenir."
+  },
+  ru: {
+    name:"Русский",
+    brandSub:"Офлайн-виртуальная открытка · Кошелёк не подключается · Реальный перевод не выполняется",
+    formTitle:"Данные подарка", ocLabel:"Повод", amtLabel:"Сумма подарка (eCNH)",
+    senderLabel:"Отправитель", recipientLabel:"Получатель", msgLabel:"Пожелание",
+    senderPh:"Напр. далёкий друг", recipientPh:"Напр. дорогой друг", msgPh:"Напишите праздничное пожелание…",
+    genBtn:"🎁 Случайная подарочная карта", copyBtn:"📋 Скопировать текст", resetBtn:"↺ Сбросить",
+    amtErr:"Введите корректную сумму больше 0",
+    fromLabel:"От", toLabel:"Кому", codeLabel:"Номер карты", luckyLabel:"Счастливый №",
+    occasions:{christmas:"Рождество", newyear:"Новый год", spring:"Праздник весны", birthday:"День рождения", thanks:"Благодарность", custom:"Своё"},
+    blessings:[
+      "Мира и радости в новом сезоне; пусть исполнятся все желания.",
+      "Вдалеке расстояние, близко сердце; пусть это пожелание согреет вас в праздник.",
+      "Будьте позитивны, сотрудничайте глобально; вместе осветим глобальную деревню.",
+      "Пусть удача будет рядом, разум растёт, а путь остаётся ясным.",
+      "С праздником, всего наилучшего и скорейшей встречи с лучшей версией себя."
+    ],
+    methodsTitle:"Офлайн-способы отправки",
+    methodsDesc:"Инструмент создаёт только офлайн-виртуальные открытки. Все способы ниже — лишь социальный обмен; они не включают перевод в сети, подписку или обмен токенов.",
+    methods:[
+      ["Личное сообщение","Отправьте текст открытки в личных сообщениях зарубежному другу, один на один."],
+      ["Групповой розыгрыш","Опубликуйте несколько случайных номеров в сообществе; участники сами выберут своё пожелание."],
+      ["Праздничная открытка","Приложите номер и пожелание к цифровой открытке к Рождеству, Новому году или Празднику весны."],
+      ["Случайное пожелание","Случайно выберите онлайн-друга и отправьте праздничное пожелание с номером карты."],
+      ["Подарок при встрече","Покажите экран карты при личной встрече как памятный сувенир и фото."],
+      ["Поделиться скриншотом","Сохраните скриншот и поделитесь им в соцсетях с короткой заметкой."]
+    ],
+    legalTitle:"Комплаенс и риски",
+    legal:[
+      "Эта страница — офлайн-статический инструмент, создающий только виртуальные открытки. Она не подключает кошельки, не инициирует транзакции в сети и не выполняет перевод, подписку, краудфандинг или обмен токенов.",
+      "Сумма и номер генерируются локально случайным образом. Они не означают владение eCNH и не являются обещанием прав, дохода или погашения.",
+      "Любой реальный перевод должен выполняться владельцем через официальный кошелёк в сети Solana с соблюдением местного законодательства.",
+      "Страница не является инвестиционной, юридической, налоговой или трансграничной консультацией. Частное размещение и краудфандинг токенов в материковом Китае незаконны и не должны предлагаться резидентам.",
+      "orbmarkets.io — только блок-эксплорер; он не занимается привлечением средств, сделками, хранением или обменом. Гонконг — специальный административный район Китая."
+    ],
+    tokenLabel:"Адрес контракта eCNH (Solana)",
+    explorerLabel:"Блок-эксплорер",
+    copied:"Скопировано в буфер обмена",
+    cardDisclaimer:"Эта карта — офлайн-виртуальное пожелание; она не означает реального перевода. Сумма и номер — только для поздравления и памяти."
+  },
+  ja: {
+    name:"日本語",
+    brandSub:"オフラインのバーチャルカード · ウォレット接続なし · 実際のトークン移転なし",
+    formTitle:"ギフト情報", ocLabel:"シーン", amtLabel:"金額（eCNH）",
+    senderLabel:"贈り主", recipientLabel:"受け取り手", msgLabel:"メッセージ",
+    senderPh:"例：遠くの友人", recipientPh:"例：親愛な友へ", msgPh:"お祝いの言葉を書いてください…",
+    genBtn:"🎁 ランダムカードを生成", copyBtn:"📋 カード文をコピー", resetBtn:"↺ リセット",
+    amtErr:"0 より大きい有効な金額を入力してください",
+    fromLabel:"贈り主", toLabel:"受け取り手", codeLabel:"カード番号", luckyLabel:"ラッキーNo.",
+    occasions:{christmas:"クリスマス", newyear:"元旦", spring:"春節", birthday:"誕生日", thanks:"感謝", custom:"カスタム"},
+    blessings:[
+      "この季節の平和と喜びを願います。願いが叶いますように。",
+      "距離は離れていても心はつながる。この願いが佳节を温めますように。",
+      "前向きに、グローバルに協力して。地球村を共に照らしましょう。",
+      "幸運が伴い、認識が深まり、道が晴れやかでありますように。",
+      "良いお祝いを。すべてが順調に、より良い自分に出会えますように。"
+    ],
+    methodsTitle:"オフラインでの贈り方",
+    methodsDesc:"本ツールはオフラインのバーチャルカードのみを作成します。以下はすべてソーシャル共有であり、オンチェーン移転・購読・交換は一切含まれません。",
+    methods:[
+      ["ダイレクトメッセージ","生成したカード文を海外の友人に個別に送信します。"],
+      ["グループ抽選","コミュニティにランダムな番号を複数投稿し、参加者が祝福を引きます。"],
+      ["ホリデーカード","番号とメッセージをクリスマス・元旦・春節の電子カードに添えて送ります。"],
+      ["ランダムな祝福","オンラインの友人をランダムに選び、祝福とカード番号を送ります。"],
+      ["手渡しギフト","対面でカード画面を見せ、記念と写真として残します。"],
+      ["スクリーンショット共有","カードのスクショを保存し、短いメモとともにSNSへ共有します。"]
+    ],
+    legalTitle:"コンプライアンスとリスク表示",
+    legal:[
+      "本ページはオフラインの静的ツールで、バーチャルな祝福カードのみを作成します。ウォレット接続、オンチェーン取引、トークンの移転・購入・クラウドファンディング・交換は行いません。",
+      "金額と番号はローカルでランダム生成されたもので、eCNH の残高保有を意味せず、権利・収益・償還を約束するものでもありません。",
+      "実際のトークン移転は、保有者が公式ウォレットから Solana 上で自己責任により行い、所在地の法令を遵守してください。",
+      "本ページは投資・法律・税務・越境コンプライアンスの助言を構成しません。中国本土でのトークン私募・クラウドファンディングは違法であり、居住者への勧誘は禁止されています。",
+      "orbmarkets.io はブロックエクスプローラーのみで、資金調達・仲介・保管・交換サービスは提供しません。香港は中国の特別行政区です。"
+    ],
+    tokenLabel:"eCNH コントラクトアドレス（Solana）",
+    explorerLabel:"ブロックエクスプローラー",
+    copied:"クリップボードにコピーしました",
+    cardDisclaimer:"このカードはオフラインのバーチャル祝福カードであり、実際のトークン移転を表しません。金額と番号は祝福と記念のみに用います。"
+  },
+  id: {
+    name:"Bahasa Indonesia",
+    brandSub:"Kartu ucapan virtual offline · Tidak ada koneksi dompet · Tidak ada transfer token nyata",
+    formTitle:"Detail Hadiah", ocLabel:"Acara", amtLabel:"Jumlah hadiah (eCNH)",
+    senderLabel:"Nama pengirim", recipientLabel:"Nama penerima", msgLabel:"Pesan",
+    senderPh:"cth. teman jauh", recipientPh:"cth. sahabat", msgPh:"Tuliskan ucapan hari raya Anda…",
+    genBtn:"🎁 Buat Kartu Acak", copyBtn:"📋 Salin Teks Kartu", resetBtn:"↺ Ulangi",
+    amtErr:"Masukkan jumlah valid lebih dari 0",
+    fromLabel:"Dari", toLabel:"Kepada", codeLabel:"No. Kartu", luckyLabel:"No. Keberuntungan",
+    occasions:{christmas:"Natal", newyear:"Tahun Baru", spring:"Festival Musim Semi", birthday:"Ulang Tahun", thanks:"Syukur", custom:"Kustom"},
+    blessings:[
+      "Damai dan bahagia di musim mendatang; semoga semua harapan terkabul.",
+      "Berjauhan jarak, dekat di hati; semoga ucapan ini menghangatkan hari raya Anda.",
+      "Tetap positif, berkolaborasi global; mari kita menerangi desa global bersama.",
+      "Semoga keberuntungan menyertai, wawasan berkembang, dan jalan selalu lancar.",
+      "Selamat hari raya, semoga yang terbaik, segera jumpai versi diri yang lebih baik."
+    ],
+    methodsTitle:"Cara Berbagi Offline",
+    methodsDesc:"Alat ini hanya membuat kartu virtual offline. Cara berikut adalah berbagi sosial belaka; tidak melibatkan transfer on-chain, langganan, atau penukaran token.",
+    methods:[
+      ["Pesan Pribadi","Kirim teks kartu secara pribadi kepada teman di luar negeri, satu per satu."],
+      ["Undian Grup","Unggah beberapa nomor acak di komunitas; peserta menarik ucapan mereka sendiri."],
+      ["Kartu Hari Raya","Lampirkan nomor dan ucapan pada kartu digital Natal, Tahun Baru, atau Festival Musim Semi."],
+      ["Ucapan Acak","Pilih teman online secara acak, kirim ucapan hari raya dengan nomor kartu."],
+      ["Hadiah Langsung","Tunjukkan layar kartu saat bertemu langsung, sebagai kenang-kenangan dan foto."],
+      ["Bagikan Tangkapan Layar","Simpan tangkapan layar kartu, bagikan ke media sosial dengan catatan singkat."]
+    ],
+    legalTitle:"Peringatan Kepatuhan & Risiko",
+    legal:[
+      "Halaman ini adalah alat statis offline yang hanya membuat kartu ucapan virtual. Tidak menghubungkan dompet, tidak memulai transaksi on-chain, dan tidak melakukan transfer, langganan, pendanaan bersama, atau penukaran token.",
+      "Jumlah dan nomor kartu dihasilkan acak secara lokal, tidak mewakili saldo eCNH yang dimiliki, serta bukan janji hak, imbalan, atau penukaran.",
+      "Transfer token nyata harus dilakukan oleh pemegang melalui dompet resmi di jaringan Solana, sesuai hukum setempat.",
+      "Halaman ini bukan nasihat investasi, hukum, pajak, atau kepatuhan lintas batas. Penempatan pribadi dan pendanaan bersama token di Tiongkok daratan adalah kegiatan ilegal dan tidak boleh ditawarkan kepada penduduknya.",
+      "orbmarkets.io hanyalah penjelajah blok; tidak menyediakan penggalangan dana, pencocokan, kustodia, atau penukaran. Hong Kong adalah wilayah administratif khusus Tiongkok."
+    ],
+    tokenLabel:"Alamat Kontrak eCNH (Solana)",
+    explorerLabel:"Penjelajah Blok",
+    copied:"Tersalin ke clipboard",
+    cardDisclaimer:"Kartu ini adalah ucapan virtual offline, bukan transfer token nyata. Jumlah dan nomor hanya untuk ucapan dan kenang-kenangan."
+  },
+  vi: {
+    name:"Tiếng Việt",
+    brandSub:"Thiệp ảo ngoại tuyến · Không nối ví · Không chuyển token thực",
+    formTitle:"Thông tin quà tặng", ocLabel:"Dịp", amtLabel:"Số lượng quà (eCNH)",
+    senderLabel:"Tên người tặng", recipientLabel:"Tên người nhận", msgLabel:"Lời chúc",
+    senderPh:"vd: người bạn xa", recipientPh:"vd: người thân", msgPh:"Viết lời chúc ngày lễ của bạn…",
+    genBtn:"🎁 Tạo thiệp ngẫu nhiên", copyBtn:"📋 Sao chép nội dung", resetBtn:"↺ Làm lại",
+    amtErr:"Vui lòng nhập số hợp lệ lớn hơn 0",
+    fromLabel:"Từ", toLabel:"Gửi", codeLabel:"Số thiệp", luckyLabel:"Số may mắn",
+    occasions:{christmas:"Giáng sinh", newyear:"Năm mới", spring:"Tết Nguyên Đán", birthday:"Sinh nhật", thanks:"Lễ tạ ơn", custom:"Tùy chỉnh"},
+    blessings:[
+      "Bình an và niềm vui trong mùa tới; mong mọi điều ước đều thành.",
+      "Xa về đường núi, gần về tấm lòng; mong lời chúc này sưởi ấm ngày lễ của bạn.",
+      "Luôn tích cực, hợp tác toàn cầu; cùng soi sáng làng quê toàn cầu.",
+      "Chúc may mắn bên bạn, nhận thức mở rộng, con đường luôn thênh thang.",
+      "Chúc mừng ngày lễ, mọi điều tốt lành, sớm gặp được phiên bản tốt hơn của chính mình."
+    ],
+    methodsTitle:"Cách tặng ngoại tuyến",
+    methodsDesc:"Công cụ chỉ tạo thiệp ảo ngoại tuyến. Các cách sau đều là chia sẻ xã hội, không liên quan đến chuyển on-chain, đăng ký hay đổi token.",
+    methods:[
+      ["Nhắn riêng","Gửi nội dung thiệp riêng cho bạn bè ở nước ngoài, một đối một."],
+      ["Bốc thăm nhóm","Đăng một số số ngẫu nhiên trong cộng đồng; người tham gia tự bốc lời chúc."],
+      ["Thiệp ngày lễ","Đính kèm số thiệp và lời chúc vào thiệp điện tử Giáng sinh, Năm mới, Tết."],
+      ["Chúc ngẫu nhiên","Chọn ngẫu nhiên một bạn đang online, gửi lời chúc cùng số thiệp."],
+      ["Tặng trực tiếp","Cho xem màn hình thiệp khi gặp mặt, làm kỷ niệm và chụp ảnh."],
+      ["Chia sẻ ảnh chụp","Lưu ảnh chụp thiệp, chia sẻ lên mạng xã hội kèm lời nhắn ngắn."]
+    ],
+    legalTitle:"Lưu ý tuân thủ & rủi ro",
+    legal:[
+      "Trang này là công cụ tĩnh ngoại tuyến, chỉ tạo thiệp chúc ảo. Không nối ví, không giao dịch on-chain, không chuyển, đăng ký, gọi vốn cộng đồng hay đổi token.",
+      "Số lượng và số thiệp được tạo ngẫu nhiên cục bộ, không thể hiện số dư eCNH đang nắm giữ, cũng không cam kết quyền lợi, lợi nhuận hay hoàn đổi.",
+      "Mọi chuyển token thực phải do người sở hữu tự thực hiện qua ví chính thức trên mạng Solana, tuân thủ luật pháp sở tại.",
+      "Trang này không phải tư vấn đầu tư, pháp lý, thuế hay tuân thủ xuyên biên giới. Chào bán riêng và gọi vốn cộng đồng token tại Trung Quốc đại lục là hoạt động phi pháp, không được mời gọi cư dân.",
+      "orbmarkets.io chỉ là trình khám phá khối; không huy động vốn, đối chiếu, lưu ký hay trao đổi. Hồng Kông là đặc khu hành chính của Trung Quốc."
+    ],
+    tokenLabel:"Địa chỉ hợp đồng eCNH (Solana)",
+    explorerLabel:"Trình khám phá khối",
+    copied:"Đã sao chép vào clipboard",
+    cardDisclaimer:"Đây là thiệp chúc ảo ngoại tuyến, không phải chuyển token thực. Số lượng và số thiệp chỉ để chúc mừng và lưu niệm."
+  },
+  th: {
+    name:"ภาษาไทย",
+    brandSub:"การ์ดเสมือนออฟไลน์ · ไม่เชื่อมต่อวอลเล็ต · ไม่มีการโอนโทเคนจริง",
+    formTitle:"รายละเอียดของขวัญ", ocLabel:"โอกาส", amtLabel:"จำนวนของขวัญ (eCNH)",
+    senderLabel:"ชื่อผู้ให้", recipientLabel:"ชื่อผู้รับ", msgLabel:"ข้อความ",
+    senderPh:"เช่น เพื่อนจากไกล", recipientPh:"เช่น เพื่อนรัก", msgPh:"เขียนคำอวยพรเทศกาล…",
+    genBtn:"🎁 สร้างการ์ดสุ่ม", copyBtn:"📋 คัดลอกข้อความ", resetBtn:"↺ ล้างใหม่",
+    amtErr:"กรุณาใส่จำนวนที่ถูกต้องมากกว่า 0",
+    fromLabel:"จาก", toLabel:"ถึง", codeLabel:"เลขที่การ์ด", luckyLabel:"เลขนำโชค",
+    occasions:{christmas:"คริสต์มาส", newyear:"ปีใหม่", spring:"เทศกาลตรุษจีน", birthday:"วันเกิด", thanks:"ขอบคุณ", custom:"กำหนดเอง"},
+    blessings:[
+      "ขอให้สงบสุขและความสุขในช่วงเวลาต่อไป ขอให้ความปรารถนาสมหวัง",
+      "ห่างไกลกันเพียงระยะทาง แต่ใจใกล้กัน ขอให้คำอวยพรนี้อุ่นใจในเทศกาล",
+      "จงมองโลกในแง่ดี ร่วมมือกันในระดับโลก มาส่องสว่างหมู่บ้านโลกด้วยกัน",
+      "ขอให้โชคดีตามเสมอ ความคิดเจริญก้าวหน้า ทางเดินราบรื่น",
+      "สุขสันต์เทศกาล ขอให้พบแต่สิ่งดี และได้พบตัวตนที่ดีขึ้นในไม่ช้า"
+    ],
+    methodsTitle:"วิธีมอบแบบออฟไลน์",
+    methodsDesc:"เครื่องมือนี้สร้างเพียงการ์ดเสมือนออฟไลน์ วิธีต่อไปนี้เป็นการแบ่งปันทางสังคมเท่านั้น ไม่เกี่ยวข้องกับการโอน on-chain การสมัคร หรือการแลกเปลี่ยนโทเคน",
+    methods:[
+      ["ส่งข้อความส่วนตัว","ส่งข้อความการ์ดเป็นส่วนตัวให้เพื่อนต่างชาติ ทีละคน"],
+      ["จับฉลากกลุ่ม","โพสต์เลขสุ่มหลายหมายเลขในชุมชน ผู้ร่วมกิจกรรมจับฉลากรับคำอวยพร"],
+      ["การ์ดเทศกาล","แนบเลขการ์ดและคำอวยพรกับการ์ดดิจิทัลคริสต์มาส ปีใหม่ หรือตรุษจีน"],
+      ["อวยพรสุ่ม","เลือกเพื่อนออนไลน์แบบสุ่ม แล้วส่งคำอวยพรพร้อมเลขการ์ด"],
+      ["มอบต่อหน้า","แสดงหน้าจอการ์ดเมื่อพบกัน เป็นที่ระลึกและภาพถ่าย"],
+      ["แบ่งปันภาพหน้าจอ","บันทึกภาพหน้าจอการ์ด แล้วแบ่งปันบนโซเชียลพร้อมคำสั้น ๆ"]
+    ],
+    legalTitle:"ข้อควรระวังด้านกฎเกณฑ์และความเสี่ยง",
+    legal:[
+      "หน้านี้เป็นเครื่องมือคงที่แบบออฟไลน์ สร้างเพียงการ์ดอวยพรเสมือน ไม่เชื่อมต่อวอลเล็ต ไม่เริ่มธุรกรรม on-chain และไม่ทำการโอน การสมัคร การระดมทุน หรือการแลกเปลี่ยนโทเคน",
+      "จำนวนและเลขการ์ดสุ่มสร้างในเครื่องทั้งหมด ไม่ได้แสดงว่าถือครอง eCNH และไม่ใช่คำมั่นสิทธิ์ ผลตอบแทน หรือการไถ่ถอน",
+      "การโอนโทเคนจริงต้องทำโดยผู้ถือครองผ่านวอลเล็ตทางการบนเครือข่าย Solana และปฏิบัติตามกฎหมายท้องถิ่น",
+      "หน้านี้ไม่ใช่คำแนะนำด้านการลงทุน กฎหมาย ภาษี หรือการปฏิบัติตามกฎระเบียบข้ามพรมแดน การเสนอขายเอกชนและการระดมทุนโทเคนในจีนแผ่นดินใหญ่เป็นการผิดกฎหมาย ห้ามชักชวนผู้มีถิ่นฐานอยู่ที่นั่น",
+      "orbmarkets.io เป็นเพียงตัวสำรวจบล็อก ไม่ให้บริการระดมทุน การจับคู่ การดูแลทรัพย์สิน หรือการแลกเปลี่ยน ฮ่องกงเป็นเขตบริหารพิเศษของจีน"
+    ],
+    tokenLabel:"ที่อยู่สัญญา eCNH (Solana)",
+    explorerLabel:"ตัวสำรวจบล็อก",
+    copied:"คัดลอกแล้ว",
+    cardDisclaimer:"การ์ดนี้เป็นคำอวยพรเสมือนออฟไลน์ ไม่ใช่การโอนโทเคนจริง จำนวนและเลขการ์ดใช้เพื่ออวยพรและที่ระลึกเท่านั้น"
+  },
+  ms: {
+    name:"Bahasa Melayu",
+    brandSub:"Kad ucapan maya luar talian · Tiada sambungan dompet · Tiada pemindahan token sebenar",
+    formTitle:"Butiran Hadiah", ocLabel:"Majlis", amtLabel:"Jumlah hadiah (eCNH)",
+    senderLabel:"Nama pengirim", recipientLabel:"Nama penerima", msgLabel:"Mesej",
+    senderPh:"cth. rakan jauh", recipientPh:"cth. sahabat", msgPh:"Tulis ucapan hari raya anda…",
+    genBtn:"🎁 Jana Kad Rawak", copyBtn:"📋 Salin Teks Kad", resetBtn:"↺ Set Semula",
+    amtErr:"Sila masukkan jumlah sah yang lebih daripada 0",
+    fromLabel:"Daripada", toLabel:"Kepada", codeLabel:"No. Kad", luckyLabel:"No. Tuah",
+    occasions:{christmas:"Krismas", newyear:"Tahun Baharu", spring:"Festival Musim Bunga", birthday:"Hari Lahir", thanks:"Kesyukuran", custom:"Suai"},
+    blessings:[
+      "Selamat sejahtera dan gembira pada musim hadapan; semoga semua hajat menjadi.",
+      "Berjauhan jarak, rapat di hati; semoga ucapan ini menghangatkan hari raya anda.",
+      "Kekal positif, bekerjasama global; mari kita menerangi kampung global bersama.",
+      "Semoga tuah sentiasa bersama, minda berkembang, dan jalan sentiasa lancar.",
+      "Selamat hari raya, semua yang terbaik, dan segera menemui versi diri yang lebih baik."
+    ],
+    methodsTitle:"Cara Berkongsi Luar Talian",
+    methodsDesc:"Alat ini hanya mencipta kad maya luar talian. Cara berikut adalah perkongsian sosial semata-mata; tiada pemindahan on-chain, langganan atau penukaran token.",
+    methods:[
+      ["Mesej Peribadi","Hantar teks kad secara peribadi kepada rakan luar negara, satu demi satu."],
+      ["Cabutan Berkumpulan","Siarkan beberapa nombor rawak dalam komuniti; peserta menarik ucapan sendiri."],
+      ["Kad Hari Raya","Lampirkan nombor dan ucapan pada kad digital Krismas, Tahun Baharu atau Festival Musim Bunga."],
+      ["Ucapan Rawak","Pilih rakan dalam talian secara rawak, hantar ucapan dengan nombor kad."],
+      ["Hadiah Terus","Papar skrin kad semasa bertemu, sebagai cenderahati dan gambar."],
+      ["Kongsi Tangkapan Skrin","Simpan tangkapan skrin kad, kongsi di media sosial dengan nota ringkas."]
+    ],
+    legalTitle:"Notis Pematuhan & Risiko",
+    legal:[
+      "Halaman ini ialah alat statik luar talian yang hanya mencipta kad ucapan maya. Ia tidak menyambung dompet, tidak memulakan urus niaga on-chain, dan tidak melakukan pemindahan, langganan, pembiayaan ramai atau penukaran token.",
+      "Jumlah dan nombor kad dijana secara rawak secara tempatan; ia tidak mewakili baki eCNH yang dipegang, dan bukan janji hak, pulangan atau penebusan.",
+      "Sebarang pemindahan token sebenar mesti dilakukan oleh pemegang melalui dompet rasmi pada rangkaian Solana, mematuhi undang-undang tempatan.",
+      "Halaman ini bukan nasihat pelaburan, undang-undang, cukai atau pematuhan rentas sempadan. Penempatan persendirian dan pembiayaan ramai token di tanah besar China adalah aktiviti haram dan tidak boleh ditawarkan kepada penduduknya.",
+      "orbmarkets.io hanyalah peneroka blok; ia tidak menyediakan pengumpulan dana, pemadanan, jagaan atau penukaran. Hong Kong ialah wilayah pentadbiran khas China."
+    ],
+    tokenLabel:"Alamat Kontrak eCNH (Solana)",
+    explorerLabel:"Peneroka Blok",
+    copied:"Disalin ke papan keratan",
+    cardDisclaimer:"Kad ini ialah ucapan maya luar talian, bukan pemindahan token sebenar. Jumlah dan nombor hanya untuk ucapan dan cenderahati."
+  }
+};
+
+/* ==================== 状态 ==================== */
+var state = {
+  lang: localStorage.getItem("ecnh_gift_lang") || "zh",
+  theme: localStorage.getItem("ecnh_gift_theme") || "gold",
+  occasion: "christmas",
+  amount: 10,
+  sender: "",
+  recipient: "",
+  message: "",
+  code: "",
+  lucky: "",
+  blessing: ""
+};
+
+var $ = function(id){ return document.getElementById(id); };
+
+/* ==================== 初始化控件 ==================== */
+function initControls(){
+  var langSel = $("langSel"), themeSel = $("themeSel"), ocSel = $("ocSel");
+  Object.keys(I18N).forEach(function(k){
+    var o = document.createElement("option"); o.value = k; o.textContent = I18N[k].name; langSel.appendChild(o);
+  });
+  langSel.value = state.lang;
+  langSel.onchange = function(){ state.lang = this.value; localStorage.setItem("ecnh_gift_lang", state.lang); applyI18n(); renderCard(); };
+  themeSel.value = state.theme;
+  themeSel.onchange = function(){ state.theme = this.value; localStorage.setItem("ecnh_gift_theme", state.theme); applyTheme(); };
+  Object.keys(I18N[state.lang].occasions).forEach(function(k){
+    var o = document.createElement("option"); o.value = k; ocSel.appendChild(o);
+  });
+  ocSel.onchange = function(){ state.occasion = this.value; renderCard(); };
+  buildChips();
+}
+
+function buildChips(){
+  var box = $("chips"); box.innerHTML = "";
+  PRESETS.forEach(function(n){
+    var c = document.createElement("button"); c.className = "chip" + (state.amount===n?" active":"");
+    c.textContent = n + " eCNH";
+    c.onclick = function(){
+      state.amount = n; $("customAmt").value = "";
+      Array.prototype.forEach.call(box.children,function(x){x.classList.remove("active");});
+      c.classList.add("active"); renderCard();
+    };
+    box.appendChild(c);
+  });
+  $("customAmt").oninput = function(){
+    var v = parseInt(this.value,10);
+    if(!isNaN(v) && v>0){
+      state.amount = v;
+      Array.prototype.forEach.call(box.children,function(x){x.classList.remove("active");});
+      renderCard();
+    }
+  };
+}
+
+/* ==================== 主题 ==================== */
+function applyTheme(){
+  document.documentElement.setAttribute("data-theme", state.theme);
+  document.body.setAttribute("data-theme", state.theme);
+}
+
+/* ==================== 国际化渲染 ==================== */
+function applyI18n(){
+  var t = I18N[state.lang];
+  document.documentElement.lang = state.lang;
+  $("brandSub").textContent = t.brandSub;
+  $("formTitle").textContent = t.formTitle;
+  $("ocLabel").textContent = t.ocLabel;
+  $("amtLabel").textContent = t.amtLabel;
+  $("senderLabel").textContent = t.senderLabel;
+  $("recipientLabel").textContent = t.recipientLabel;
+  $("msgLabel").textContent = t.msgLabel;
+  $("sender").placeholder = t.senderPh;
+  $("recipient").placeholder = t.recipientPh;
+  $("message").placeholder = t.msgPh;
+  $("genBtn").textContent = t.genBtn;
+  $("copyBtn").textContent = t.copyBtn;
+  $("resetBtn").textContent = t.resetBtn;
+  $("fromLabel").textContent = t.fromLabel;
+  $("toLabel").textContent = t.toLabel;
+  $("codeLabel").textContent = t.codeLabel;
+  $("luckyLabel").textContent = t.luckyLabel;
+  $("themeGold").textContent = "朱砂鎏金";
+  $("themeAzure").textContent = "墨青流光";
+  $("langLabel").textContent = state.lang==="zh" ? "语言" : "Language";
+  $("styleLabel").textContent = state.lang==="zh" ? "风格" : "Style";
+
+  // 场合下拉
+  var ocSel = $("ocSel"); ocSel.innerHTML = "";
+  Object.keys(t.occasions).forEach(function(k){
+    var o = document.createElement("option"); o.value = k; o.textContent = t.occasions[k]; ocSel.appendChild(o);
+  });
+  ocSel.value = state.occasion;
+
+  // 赠送方式
+  $("methodsTitle").textContent = t.methodsTitle;
+  $("methodsDesc").textContent = t.methodsDesc;
+  var mg = $("methodGrid"); mg.innerHTML = "";
+  t.methods.forEach(function(m,i){
+    var d = document.createElement("div"); d.className = "method";
+    d.innerHTML = '<div class="num">'+(i+1)+'</div><h3></h3><p></p>';
+    d.querySelector("h3").textContent = m[0];
+    d.querySelector("p").textContent = m[1];
+    mg.appendChild(d);
+  });
+
+  // 合规
+  $("legalTitle").textContent = t.legalTitle;
+  var ll = $("legalList"); ll.innerHTML = "";
+  t.legal.forEach(function(x){ var li=document.createElement("li"); li.textContent=x; ll.appendChild(li); });
+  $("tokenLine").innerHTML =
+    '<div><strong>'+t.tokenLabel+'：</strong><span class="code-box">'+TOKEN_CA+'</span></div>'+
+    '<div><strong>'+t.explorerLabel+'：</strong><a href="'+EXPLORER_URL+'" target="_blank" rel="noopener">'+EXPLORER_URL+'</a></div>';
+  $("cardDisclaimer").textContent = t.cardDisclaimer;
+  renderFaq();
+  renderEdu();
+}
+
+/* ==================== 常见问题与联系方式 ==================== */
+function renderFaq(){
+  var meta = META[state.lang] || META.en;
+  var list = FAQ[state.lang] || FAQ.en;
+  $("faqTitle").textContent = meta.faqTitle;
+  $("contactTitle").textContent = meta.contactTitle;
+  $("contactText").textContent = meta.contactText;
+  var mail = $("contactMail");
+  mail.href = "mailto:" + CONTACT_EMAIL;
+  mail.textContent = CONTACT_EMAIL;
+  var box = $("faqList"); box.innerHTML = "";
+  list.forEach(function(it){
+    var d = document.createElement("details"); d.className = "faq-item";
+    var s = document.createElement("summary"); s.textContent = it[0];
+    var a = document.createElement("div"); a.className = "faq-a"; a.textContent = it[1];
+    d.appendChild(s); d.appendChild(a); box.appendChild(d);
+  });
+}
+
+/* ==================== 只读科普渲染 ==================== */
+function renderEdu(){
+  var e = EDU[state.lang] || EDU.en;
+  $("eduTitle").textContent = e.title;
+  $("eduSolTitle").textContent = e.solTitle;
+  $("eduSolText").textContent = e.solText;
+  $("eduSplTitle").textContent = e.splTitle;
+  $("eduSplText").textContent = e.splText;
+  $("eduCheckTitle").textContent = e.checkTitle;
+  $("eduRiskTitle").textContent = e.riskTitle;
+  $("eduNote").textContent = e.note;
+  var cl = $("eduCheckList"); cl.innerHTML = "";
+  e.checkList.forEach(function(x){ var li=document.createElement("li"); li.textContent=x; cl.appendChild(li); });
+  var rl = $("eduRiskList"); rl.innerHTML = "";
+  e.riskList.forEach(function(x){ var li=document.createElement("li"); li.textContent=x; rl.appendChild(li); });
+}
+
+/* ==================== 卡片渲染 ==================== */
+function renderCard(){
+  var t = I18N[state.lang];
+  $("cardOccasion").textContent = t.occasions[state.occasion] || state.occasion;
+  $("cardAmount").textContent = state.amount;
+  $("cardSender").textContent = state.sender || "—";
+  $("cardRecipient").textContent = state.recipient || "—";
+  $("cardMsg").textContent = state.message || state.blessing || "—";
+  $("cardCode").textContent = state.code || "— — —";
+  $("cardLucky").textContent = state.lucky || "— — —";
+}
+
+/* ==================== 随机生成 ==================== */
+function randCode(){
+  var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
+  var seg = function(){ var x=""; for(var i=0;i<4;i++) x+=chars[Math.floor(Math.random()*chars.length)]; return x; };
+  return "ECNH-" + seg() + "-" + seg() + "-" + seg();
+}
+function randLucky(){
+  var s=""; for(var i=0;i<6;i++) s+=Math.floor(Math.random()*10); return s;
+}
+
+function generate(){
+  var v = parseInt($("customAmt").value,10);
+  if(!isNaN(v) && v>0) state.amount = v;
+  if(isNaN(state.amount) || state.amount<=0){
+    $("amtErr").textContent = I18N[state.lang].amtErr; return;
+  }
+  $("amtErr").textContent = "";
+  state.sender = $("sender").value.trim();
+  state.recipient = $("recipient").value.trim();
+  state.message = $("message").value.trim();
+  if(!state.message){
+    var b = I18N[state.lang].blessings;
+    state.blessing = b[Math.floor(Math.random()*b.length)];
+  } else { state.blessing = ""; }
+  state.code = randCode();
+  state.lucky = randLucky();
+  renderCard();
+}
+
+function shareText(){
+  var t = I18N[state.lang];
+  var msg = state.message || state.blessing;
+  var lines = [
+    "🎁 eCNH Digital Gift Card",
+    t.ocLabel+": " + (t.occasions[state.occasion]||state.occasion),
+    t.amtLabel+": " + state.amount + " eCNH",
+    t.fromLabel+": " + (state.sender||"—"),
+    t.toLabel+": " + (state.recipient||"—"),
+    t.msgLabel+": " + (msg||"—"),
+    t.codeLabel+": " + state.code,
+    t.luckyLabel+": " + state.lucky,
+    t.explorerLabel+": " + EXPLORER_URL,
+    "ℹ️ " + t.cardDisclaimer
+  ];
+  return lines.join("\n");
+}
+
+function copyShare(){
+  if(!state.code){ generate(); }
+  var txt = shareText();
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta);
+    ta.select(); try{document.execCommand("copy");}catch(e){} document.body.removeChild(ta); toast();
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(toast).catch(fallback);
+  } else fallback();
+}
+
+function toast(){
+  var el = $("toast"); el.textContent = I18N[state.lang].copied; el.classList.add("show");
+  setTimeout(function(){ el.classList.remove("show"); },1800);
+}
+
+function reset(){
+  state.occasion="christmas"; state.amount=10; state.sender=""; state.recipient="";
+  state.message=""; state.code=""; state.lucky=""; state.blessing="";
+  $("sender").value=""; $("recipient").value=""; $("message").value="";
+  $("customAmt").value=""; $("ocSel").value="christmas"; $("amtErr").textContent="";
+  buildChips(); renderCard();
+}
+
+/* ==================== 事件 ==================== */
+$("genBtn").onclick = generate;
+$("copyBtn").onclick = copyShare;
+$("resetBtn").onclick = reset;
+$("sender").oninput = function(){ state.sender=this.value.trim(); renderCard(); };
+$("recipient").oninput = function(){ state.recipient=this.value.trim(); renderCard(); };
+$("message").oninput = function(){ state.message=this.value.trim(); state.blessing=""; renderCard(); };
+
+/* ==================== 启动 ==================== */
+initControls();
+applyTheme();
+applyI18n();
+renderCard();
+</script>
+</body>
+</html>
